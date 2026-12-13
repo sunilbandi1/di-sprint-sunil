@@ -1,0 +1,8 @@
+Step,Current_Work_Days,Current_Wait_Days,Current_Total_Days,Future_Work_Days,Future_Wait_Days,Future_Total_Days,Days_Saved,Operational_Fix
+Order received and checked,0.5,0.0,0.5,0.1,0.0,0.1,0.4,Standardized WhatsApp/Form SKU intake
+Stock check across 3 godowns,0.5,2.0,2.5,0.0,0.0,0.0,2.5,Live centralized cloud stock sheet
+Weaving of missing items,3.0,1.5,4.5,3.0,0.5,3.5,1.0,Instant digital loom job-card routing
+Quality check,0.5,2.0,2.5,0.3,0.2,0.5,2.0,Mobile photo pre-check + rolling loom QC
+Packing and invoice,0.5,1.0,1.5,0.2,0.2,0.4,1.1,Parallel ready-stock picking + auto GST bill
+Dispatch to shop,1.5,1.0,2.5,1.0,0.5,1.5,1.0,Pre-booked Karnataka parcel pickup
+Total,6.5,7.5,14.0,4.6,1.4,6.0,8.0,57.1% Total Lead Time Reduction

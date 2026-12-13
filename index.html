@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cauvery Handloom Sarees | Value Stream & Order Cycle Analytics</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap');
+    body { font-family: 'Inter', sans-serif; background-color: #faf8f5; color: #1f2937; }
+    .brand-font { font-family: 'Playfair Display', serif; }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    .silk-gradient { background: linear-gradient(135deg, #4a0e17 0%, #7c1d2b 60%, #9a3412 100%); }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="silk-gradient text-white shadow-lg">
+    <div class="max-w-7xl mx-auto px-6 py-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div>
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-200 text-xs font-semibold tracking-wider uppercase mb-2">
+          Mysuru Wholesale Operations • Value Stream Mapping
+        </div>
+        <h1 class="brand-font text-3xl md:text-4xl font-bold tracking-tight">Cauvery Handloom Sarees</h1>
+        <p class="text-amber-100/90 text-sm md:text-base mt-1">
+          Cutting Wholesale Order Delivery from 14 Days to 6 Days Across 30 Karnataka Shops
+        </p>
+      </div>
+
+      <!-- Awkward Case / Order Scenario Selector -->
+      <div class="flex flex-col sm:flex-row items-start sm:items-center gap-3">
+        <div class="bg-black/30 px-3 py-2 rounded-xl border border-white/15">
+          <label for="scenarioSelect" class="block text-[10px] uppercase tracking-wider text-amber-200 font-semibold mb-1">
+            Order Scenario (Edge-Case Tester)
+          </label>
+          <select id="scenarioSelect" onchange="changeScenario()" class="bg-stone-900 text-white text-xs font-semibold rounded-lg px-2.5 py-1.5 border border-amber-400/40 focus:outline-none">
+            <option value="standard">Standard Mixed Order (Brief Baseline)</option>
+            <option value="instock">Awkward Case 1: 100% In-Stock (Zero Weaving)</option>
+            <option value="custom">Awkward Case 2: 100% Custom Loom Order</option>
+            <option value="monsoon">Awkward Case 3: Peak Festival / Transit Delay</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-6 py-8 flex-grow space-y-8">
+
+    <!-- Core Diagnosis Banner -->
+    <section class="bg-amber-50 border-l-4 border-amber-600 rounded-r-xl p-5 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div>
+        <h2 id="bannerTitle" class="text-xs font-bold uppercase tracking-wider text-amber-800">
+          Key Finding: Weaving (3.0d) Is Not the Bottleneck — Waiting (7.5d) Is
+        </h2>
+        <p id="bannerDesc" class="text-stone-700 text-sm mt-1">
+          Across the last 10 wholesale orders, <b>7.5 days (53.6%)</b> of the 14.0-day cycle is idle waiting—driven by manual stock checks across 3 godowns (2.5d) and batch QC queues (2.5d). Fixing inventory visibility and parallel handoffs cuts delivery to <b>6.0 days</b> without rushing master weavers.
+        </p>
+      </div>
+      <div class="shrink-0 bg-white border border-amber-200 rounded-xl px-4 py-2.5 text-right shadow-xs">
+        <div class="text-[11px] uppercase font-semibold text-stone-500">Process Cycle Efficiency</div>
+        <div id="pceBadge" class="text-base font-bold text-emerald-700 mono">46.4% → 76.7%</div>
+      </div>
+    </section>
+
+    <!-- Primary Impact Scorecards: Days, Hours, and Rupees Saved -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+      <div class="bg-white rounded-2xl p-5 border border-stone-200 shadow-xs">
+        <p class="text-xs font-semibold uppercase tracking-wider text-stone-500">1. Lead Time Saved (Days)</p>
+        <div class="mt-2 flex items-baseline gap-2">
+          <span id="kpiDaysSaved" class="text-3xl font-bold text-stone-900">8.0 Days</span>
+          <span id="kpiPctSaved" class="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">-57.1%</span>
+        </div>
+        <p id="kpiDaysSub" class="text-xs text-stone-500 mt-2 mono">14.0d → 6.0d per wholesale order</p>
+      </div>
+
+      <div class="bg-white rounded-2xl p-5 border border-stone-200 shadow-xs">
+        <p class="text-xs font-semibold uppercase tracking-wider text-stone-500">2. Staff Admin Saved (Hours)</p>
+        <div class="mt-2 flex items-baseline gap-2">
+          <span id="kpiHoursSaved" class="text-3xl font-bold text-amber-800">912 hrs/mo</span>
+          <span id="kpiHoursPerOrder" class="text-xs font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900">15.2 hrs/order</span>
+        </div>
+        <p id="kpiHoursSub" class="text-xs text-stone-500 mt-2 mono">1.9 admin days × 8 hrs × 60 orders</p>
+      </div>
+
+      <div class="bg-white rounded-2xl p-5 border border-stone-200 shadow-xs">
+        <p class="text-xs font-semibold uppercase tracking-wider text-stone-500">3. Est. Annual Benefit (Rupees)</p>
+        <div class="mt-2 flex items-baseline gap-2">
+          <span id="kpiRupeesSaved" class="text-3xl font-bold text-emerald-700">₹41.40 Lakh</span>
+          <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">/ year</span>
+        </div>
+        <p id="kpiRupeesSub" class="text-xs text-stone-500 mt-2 mono">₹3,45,000/mo net value (see math below)</p>
+      </div>
+
+      <div class="bg-white rounded-2xl p-5 border border-stone-200 shadow-xs">
+        <p class="text-xs font-semibold uppercase tracking-wider text-stone-500">4. Idle Wait Cut (Days)</p>
+        <div class="mt-2 flex items-baseline gap-2">
+          <span id="kpiWaitSaved" class="text-3xl font-bold text-red-700">6.1 Days</span>
+          <span id="kpiWaitPct" class="text-xs font-bold px-2 py-0.5 rounded-full bg-red-50 text-red-700">-81.3%</span>
+        </div>
+        <p id="kpiWaitSub" class="text-xs text-stone-500 mt-2 mono">7.5d wait → 1.4d wait per order</p>
+      </div>
+    </section>
+
+    <!-- Interactive "Show Your Working" Calculator (Days, Hours & Rupees) -->
+    <section class="bg-white rounded-2xl border border-stone-200 p-6 shadow-xs space-y-6">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-2 border-b border-stone-100 pb-4">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-amber-700">Arithmetic & Assumptions Shown</span>
+          <h3 class="font-bold text-lg text-stone-900">Client Benefit Calculator: Days, Hours & Rupees (₹) Saved</h3>
+          <p class="text-xs text-stone-500">Every formula updates dynamically as you adjust assumptions or switch scenarios above.</p>
+        </div>
+        <span class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-stone-100 text-stone-700 border border-stone-200">
+          Standard: 1 Workday = 8 Hours • 30 Karnataka Shops
+        </span>
+      </div>
+
+      <!-- Sliders -->
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-5 bg-stone-50 p-4 rounded-xl border border-stone-200">
+        <div>
+          <div class="flex justify-between text-xs font-semibold mb-1">
+            <span>Orders / Shop / Month</span>
+            <span id="lblOrdersPerShop" class="mono text-amber-800 font-bold">2 orders</span>
+          </div>
+          <input id="inOrdersPerShop" type="range" min="1" max="5" value="2" oninput="recalculateAll()" class="w-full accent-amber-600 cursor-pointer" />
+          <p class="text-[11px] text-stone-500 mt-1">30 shops × 2 = <span id="lblTotalOrders" class="font-semibold">60 orders/mo</span></p>
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs font-semibold mb-1">
+            <span>Staff Hourly Cost (₹)</span>
+            <span id="lblHourlyRate" class="mono text-amber-800 font-bold">₹250/hr</span>
+          </div>
+          <input id="inHourlyRate" type="range" min="150" max="500" step="25" value="250" oninput="recalculateAll()" class="w-full accent-amber-600 cursor-pointer" />
+          <p class="text-[11px] text-stone-500 mt-1">Godown, QC & billing staff rate</p>
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs font-semibold mb-1">
+            <span>Avg Wholesale Order Value</span>
+            <span id="lblOrderValue" class="mono text-amber-800 font-bold">₹60,000</span>
+          </div>
+          <input id="inOrderValue" type="range" min="30000" max="120000" step="5000" value="60000" oninput="recalculateAll()" class="w-full accent-amber-600 cursor-pointer" />
+          <p class="text-[11px] text-stone-500 mt-1">~20 sarees × ₹3,000 wholesale</p>
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs font-semibold mb-1">
+            <span>Shops Retained from Churn</span>
+            <span id="lblShopsSaved" class="mono text-amber-800 font-bold">4 shops</span>
+          </div>
+          <input id="inShopsSaved" type="range" min="0" max="10" value="4" oninput="recalculateAll()" class="w-full accent-amber-600 cursor-pointer" />
+          <p class="text-[11px] text-stone-500 mt-1">At 25% net wholesale margin</p>
+        </div>
+      </div>
+
+      <!-- Step-by-Step Worked Formulas Grid -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <!-- Box A: Days -->
+        <div class="rounded-xl border border-stone-200 p-4 bg-stone-50/60 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase text-stone-700">A. Days Saved Working</span>
+            <span id="workDaysBadge" class="text-xs font-bold px-2 py-0.5 rounded bg-stone-200 text-stone-900 mono">480 days/mo</span>
+          </div>
+          <div id="formulaBoxDays" class="text-xs text-stone-600 space-y-1.5 mono bg-white p-3 rounded-lg border border-stone-200"></div>
+        </div>
+
+        <!-- Box B: Hours -->
+        <div class="rounded-xl border border-stone-200 p-4 bg-stone-50/60 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase text-amber-900">B. Staff Hours Saved Working</span>
+            <span id="workHoursBadge" class="text-xs font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-900 mono">912 hrs/mo</span>
+          </div>
+          <div id="formulaBoxHours" class="text-xs text-stone-600 space-y-1.5 mono bg-white p-3 rounded-lg border border-stone-200"></div>
+        </div>
+
+        <!-- Box C: Rupees -->
+        <div class="rounded-xl border border-stone-200 p-4 bg-stone-50/60 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase text-emerald-900">C. Rupees (₹) Saved Working</span>
+            <span id="workRupeesBadge" class="text-xs font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-900 mono">₹41.40L/yr</span>
+          </div>
+          <div id="formulaBoxRupees" class="text-xs text-stone-600 space-y-1.5 mono bg-white p-3 rounded-lg border border-stone-200"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Visual Charts Grid -->
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div class="bg-white p-6 rounded-2xl border border-stone-200 shadow-xs">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h3 class="font-bold text-stone-900">Current State Breakdown: Work vs. Wait</h3>
+            <p class="text-xs text-stone-500">Active working time vs. idle queue waiting per step</p>
+          </div>
+          <span id="chartIdleBadge" class="text-xs font-medium px-2.5 py-1 bg-red-50 text-red-700 rounded-md border border-red-100">53.6% Idle Time</span>
+        </div>
+        <div class="h-72">
+          <canvas id="workWaitChart"></canvas>
+        </div>
+      </div>
+
+      <div class="bg-white p-6 rounded-2xl border border-stone-200 shadow-xs">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h3 class="font-bold text-stone-900">Step-by-Step Lead Time: Current vs. Future</h3>
+            <p class="text-xs text-stone-500">Total days per stage before and after redesign</p>
+          </div>
+          <span id="chartSavedBadge" class="text-xs font-medium px-2.5 py-1 bg-emerald-50 text-emerald-700 rounded-md border border-emerald-100">-8.0 Days Saved</span>
+        </div>
+        <div class="h-72">
+          <canvas id="compareChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Value Stream Map Flow -->
+    <section class="bg-white p-6 rounded-2xl border border-stone-200 shadow-xs space-y-6">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-2 border-b border-stone-100 pb-4">
+        <div>
+          <h3 class="font-bold text-lg text-stone-900">End-to-End Value Stream Map (VSM)</h3>
+          <p class="text-xs text-stone-500">Click any stage card to inspect the bottleneck fix and automation lever</p>
+        </div>
+        <div class="flex items-center gap-4 text-xs">
+          <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-xs bg-red-100 border border-red-400 inline-block"></span> Current Queue Bottleneck</span>
+          <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-xs bg-emerald-100 border border-emerald-500 inline-block"></span> Future Automated Flow</span>
+        </div>
+      </div>
+
+      <div>
+        <div id="curVsmHeader" class="text-xs font-bold uppercase tracking-wider text-red-800 mb-2">Current State VSM — 14.0 Days</div>
+        <div class="grid grid-cols-1 md:grid-cols-6 gap-3" id="currentVsmGrid"></div>
+      </div>
+
+      <div class="pt-2">
+        <div id="futVsmHeader" class="text-xs font-bold uppercase tracking-wider text-emerald-800 mb-2">Future State VSM — 6.0 Days</div>
+        <div class="grid grid-cols-1 md:grid-cols-6 gap-3" id="futureVsmGrid"></div>
+      </div>
+
+      <div id="stageInspector" class="bg-stone-50 border border-stone-200 rounded-xl p-4 text-sm text-stone-700"></div>
+    </section>
+
+    <!-- Complete Step-by-Step Numbers Table -->
+    <section class="bg-white rounded-2xl border border-stone-200 shadow-xs overflow-hidden">
+      <div class="p-5 border-b border-stone-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <h3 class="font-bold text-stone-900">Complete Step-by-Step Working Table</h3>
+          <p class="text-xs text-stone-500">Exact arithmetic by stage (Current Total = Cur. Work + Cur. Wait; Future Total = Fut. Work + Fut. Wait)</p>
+        </div>
+        <span class="text-xs font-semibold text-stone-600 bg-stone-100 px-3 py-1 rounded-md">Units: Days (1 workday = 8 hrs)</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-sm">
+          <thead>
+            <tr class="bg-stone-50 text-stone-600 text-xs uppercase border-b border-stone-200">
+              <th class="py-3 px-4">Process Step</th>
+              <th class="py-3 px-3 text-right">Cur. Work</th>
+              <th class="py-3 px-3 text-right">Cur. Wait</th>
+              <th class="py-3 px-3 text-right font-bold">Cur. Total</th>
+              <th class="py-3 px-3 text-right">Fut. Work</th>
+              <th class="py-3 px-3 text-right">Fut. Wait</th>
+              <th class="py-3 px-3 text-right font-bold text-emerald-700">Fut. Total</th>
+              <th class="py-3 px-4 text-right">Saved</th>
+              <th class="py-3 px-4">Operational Fix</th>
+            </tr>
+          </thead>
+          <tbody id="numbersTableBody" class="divide-y divide-stone-100"></tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="border-t border-stone-200 bg-white py-4 text-center text-xs text-stone-500">
+    Cauvery Handloom Sarees (Mysuru) • Value Stream Mapping & Operations Analytics
+  </footer>
+
+  <script>
+    const scenarios = {
+      standard: {
+        bannerTitle: "Key Finding: Weaving (3.0d) Is Not the Bottleneck — Waiting (7.5d) Is",
+        bannerDesc: "Across the last 10 wholesale orders, <b>7.5 days (53.6%)</b> of the 14.0-day cycle is idle waiting—driven by manual stock checks across 3 godowns (2.5d) and batch QC queues (2.5d). Fixing inventory visibility and parallel handoffs cuts delivery to <b>6.0 days</b> without rushing master weavers.",
+        steps: [
+          { id: 1, short: "1. Order Intake", name: "Order received and checked", curWork: 0.5, curWait: 0.0, futWork: 0.1, futWait: 0.0, lever: "WhatsApp / Form SKU Intake", detail: "Standardized digital form validates saree SKU codes automatically in ~45 mins (0.1d) instead of manual phone follow-ups (0.5d)." },
+          { id: 2, short: "2. Stock Check", name: "Stock check across 3 godowns", curWork: 0.5, curWait: 2.0, futWork: 0.0, futWait: 0.0, lever: "Live Cloud Stock Sheet", detail: "Shared daily inventory ledger across all 3 Mysuru godowns eliminates 2.0d waiting and 0.5d manual checking." },
+          { id: 3, short: "3. Weaving", name: "Weaving of missing items", curWork: 3.0, curWait: 1.5, futWork: 3.0, futWait: 0.5, lever: "Instant Digital Loom Cards", detail: "Full 3.0d handloom craft time is preserved while automated job-card routing cuts loom queue wait from 1.5d to 0.5d." },
+          { id: 4, short: "4. Quality Check", name: "Quality check", curWork: 0.5, curWait: 2.0, futWork: 0.3, futWait: 0.2, lever: "Photo AI + Rolling QC", detail: "Loom-end smartphone photos pre-screen defects before rolling physical sign-off, eliminating the 2.0d batch queue." },
+          { id: 5, short: "5. Pack & Invoice", name: "Packing and invoice", curWork: 0.5, curWait: 1.0, futWork: 0.2, futWait: 0.2, lever: "Parallel Pick + Auto GST", detail: "In-stock items are picked while missing items weave, and GST bills generate automatically upon QC approval." },
+          { id: 6, short: "6. Dispatch", name: "Dispatch to shop", curWork: 1.5, curWait: 1.0, futWork: 1.0, futWait: 0.5, lever: "Pre-Booked Parcel Hub", detail: "Courier/bus parcel pickup is auto-scheduled when packing begins, removing the 1.0d dock wait." }
+        ]
+      },
+      instock: {
+        bannerTitle: "Awkward Case 1: 100% In-Stock Order (Zero Weaving Required)",
+        bannerDesc: "Even when <b>all ordered sarees already sit in Mysuru godowns</b>, the current process still traps the order for <b>9.5 days</b> (6.0d of pure waiting for stock checks, batch QC, and billing!). With live cloud stock and direct-to-pack routing, in-stock orders ship in <b>2.2 days</b>.",
+        steps: [
+          { id: 1, short: "1. Order Intake", name: "Order received and checked", curWork: 0.5, curWait: 0.0, futWork: 0.1, futWait: 0.0, lever: "Auto SKU Validation", detail: "Digital order form confirms 100% stock availability immediately on submission." },
+          { id: 2, short: "2. Stock Check", name: "Stock check across 3 godowns", curWork: 0.5, curWait: 2.0, futWork: 0.0, futWait: 0.0, lever: "Instant Godown Allocation", detail: "System auto-assigns exact shelf locations across Godowns 1–3 with zero physical delay." },
+          { id: 3, short: "3. Weaving", name: "Weaving (Skipped — 100% In Stock)", curWork: 0.0, curWait: 0.0, futWork: 0.0, futWait: 0.0, lever: "Bypassed Automatically", detail: "No missing items—order bypasses the loom queue completely without manual intervention." },
+          { id: 4, short: "4. Quality Check", name: "Pre-dispatch QC verification", curWork: 0.5, curWait: 2.0, futWork: 0.2, futWait: 0.0, lever: "Pre-Certified Stock Tags", detail: "Stocked sarees already passed loom QC; only a quick barcode & seal check (0.2d) is needed." },
+          { id: 5, short: "5. Pack & Invoice", name: "Packing and invoice", curWork: 0.5, curWait: 1.0, futWork: 0.2, futWait: 0.2, lever: "Same-Day Pick & Auto GST", detail: "Pick-list and GST invoice generate together within hours of order receipt." },
+          { id: 6, short: "6. Dispatch", name: "Dispatch to shop", curWork: 1.5, curWait: 1.0, futWork: 1.0, futWait: 0.5, lever: "Next-Morning Karnataka Dispatch", detail: "Dispatched on the next morning's intercity parcel service across Karnataka." }
+        ]
+      },
+      custom: {
+        bannerTitle: "Awkward Case 2: 100% Custom / Zero-Stock Loom Order",
+        bannerDesc: "If an order requires <b>100% fresh weaving</b> (no ready stock for parallel picking), current lead time stretches to <b>15.0 days</b> due to extra loom setup queues. Automated yarn/loom allocation still cuts it to <b>6.5 days</b>—preserving 4.0 full days of master weaving.",
+        steps: [
+          { id: 1, short: "1. Order Intake", name: "Custom design & SKU check", curWork: 0.5, curWait: 0.0, futWork: 0.2, futWait: 0.0, lever: "Digital Zari/Border Spec Form", detail: "Structured order form captures border & pallu specs upfront so weavers don't wait for clarifications." },
+          { id: 2, short: "2. Stock Check", name: "Godown & raw silk check", curWork: 0.5, curWait: 2.0, futWork: 0.0, futWait: 0.0, lever: "Live Yarn & Stock Ledger", detail: "Confirms zero finished stock and checks raw silk inventory across godowns instantaneously." },
+          { id: 3, short: "3. Weaving", name: "Full batch handloom weaving", curWork: 4.0, curWait: 1.5, futWork: 4.0, futWait: 0.5, lever: "Priority Loom Slot Booking", detail: "Full 4.0d artisan weaving time protected; digital loom scheduling trims queue wait to 0.5d." },
+          { id: 4, short: "4. Quality Check", name: "Rolling loom-end QC", curWork: 0.5, curWait: 2.0, futWork: 0.3, futWait: 0.1, lever: "Photo AI + Rolling Check", detail: "Sarees are inspected one-by-one as they come off the loom instead of waiting for the full batch." },
+          { id: 5, short: "5. Pack & Invoice", name: "Final batch pack & GST bill", curWork: 0.5, curWait: 1.0, futWork: 0.2, futWait: 0.2, lever: "Auto-Triggered Invoicing", detail: "Invoice and e-way bill auto-generate as the final saree passes QC." },
+          { id: 6, short: "6. Dispatch", name: "Dispatch to shop", curWork: 1.5, curWait: 1.0, futWork: 1.0, futWait: 0.0, lever: "Pre-Booked Express Transit", detail: "Courier pickup is locked in 24 hours before weaving finishes, eliminating dock wait." }
+        ]
+      },
+      monsoon: {
+        bannerTitle: "Awkward Case 3: Peak Festival Rush / Transport Delay",
+        bannerDesc: "During Mysuru Dasara / wedding season surges, queues double to <b>19.0 days</b> in the manual system. Digital queue caps and pre-booked transport keep delivery at <b>7.5 days</b>—beating competitors by over 11 days during peak demand.",
+        steps: [
+          { id: 1, short: "1. Order Intake", name: "Peak rush order intake", curWork: 0.8, curWait: 0.5, futWork: 0.1, futWait: 0.0, lever: "Automated Queue Intake", detail: "Digital form absorbs peak order spikes without phone bottlenecks." },
+          { id: 2, short: "2. Stock Check", name: "Multi-godown surge check", curWork: 0.7, curWait: 3.0, futWork: 0.0, futWait: 0.0, lever: "Live Cloud Stock Lock", detail: "Auto-reserves stock the second an order arrives so two shops never double-book the same saree." },
+          { id: 3, short: "3. Weaving", name: "Peak weaving allocation", curWork: 3.0, curWait: 2.5, futWork: 3.0, futWait: 1.0, lever: "Load-Balanced Loom Routing", detail: "Auto-distributes missing SKUs across available looms based on live workload." },
+          { id: 4, short: "4. Quality Check", name: "Surge quality inspection", curWork: 0.5, curWait: 2.5, futWork: 0.3, futWait: 0.3, lever: "AI Photo Triage + QC", detail: "AI photo screening flags defects early so human QC focuses only on final verification." },
+          { id: 5, short: "5. Pack & Invoice", name: "Rush packing & GST", curWork: 0.5, curWait: 1.5, futWork: 0.3, futWait: 0.2, lever: "Split-Shipment Option", detail: "Ships ready stock immediately while custom items follow, preventing order hold-ups." },
+          { id: 6, short: "6. Dispatch", name: "Heavy-weather / rush transit", curWork: 2.0, curWait: 1.5, futWork: 1.5, futWait: 0.8, lever: "Multi-Carrier Auto-Routing", detail: "Automatically switches to backup KSRTC/private parcel routes if primary highway transit slows." }
+        ]
+      }
+    };
+
+    let currentKey = 'standard';
+    let workWaitChart = null;
+    let compareChart = null;
+
+    function changeScenario() {
+      currentKey = document.getElementById('scenarioSelect').value;
+      renderAll();
+    }
+
+    function renderAll() {
+      const data = scenarios[currentKey];
+      const steps = data.steps;
+
+      document.getElementById('bannerTitle').textContent = data.bannerTitle;
+      document.getElementById('bannerDesc').innerHTML = data.bannerDesc;
+
+      const curGrid = document.getElementById('currentVsmGrid');
+      const futGrid = document.getElementById('futureVsmGrid');
+      const tbody = document.getElementById('numbersTableBody');
+
+      curGrid.innerHTML = '';
+      futGrid.innerHTML = '';
+      tbody.innerHTML = '';
+
+      let totCurWork = 0, totCurWait = 0, totFutWork = 0, totFutWait = 0;
+
+      steps.forEach((step, idx) => {
+        const curTot = +(step.curWork + step.curWait).toFixed(1);
+        const futTot = +(step.futWork + step.futWait).toFixed(1);
+        const saved = +(curTot - futTot).toFixed(1);
+
+        totCurWork = +(totCurWork + step.curWork).toFixed(1);
+        totCurWait = +(totCurWait + step.curWait).toFixed(1);
+        totFutWork = +(totFutWork + step.futWork).toFixed(1);
+        totFutWait = +(totFutWait + step.futWait).toFixed(1);
+
+        curGrid.innerHTML += `
+          <div onclick="inspectStep(${idx})" class="cursor-pointer rounded-xl p-3.5 border ${step.curWait >= 1.5 ? 'bg-red-50/70 border-red-300' : 'bg-stone-50 border-stone-200'} hover:shadow-md transition">
+            <div class="flex justify-between items-center">
+              <span class="text-xs font-bold text-stone-900">${step.short}</span>
+              <span class="text-xs font-bold px-1.5 py-0.5 rounded bg-white border border-stone-200 mono">${curTot.toFixed(1)}d</span>
+            </div>
+            <div class="mt-2 text-[11px] text-stone-600 space-y-0.5">
+              <div>Work: <span class="font-semibold text-stone-800">${step.curWork.toFixed(1)}d</span></div>
+              <div class="${step.curWait > 0 ? 'text-red-700 font-semibold' : ''}">Wait: ${step.curWait.toFixed(1)}d</div>
+            </div>
+          </div>
+        `;
+
+        futGrid.innerHTML += `
+          <div onclick="inspectStep(${idx})" class="cursor-pointer rounded-xl p-3.5 border bg-emerald-50/60 border-emerald-300 hover:shadow-md transition">
+            <div class="flex justify-between items-center">
+              <span class="text-xs font-bold text-stone-900">${step.short}</span>
+              <span class="text-xs font-bold px-1.5 py-0.5 rounded bg-emerald-600 text-white mono">${futTot.toFixed(1)}d</span>
+            </div>
+            <p class="mt-1.5 text-[11px] font-medium text-emerald-900 leading-tight">${step.lever}</p>
+            <div class="mt-1.5 text-[10px] text-stone-600">
+              Work: ${step.futWork.toFixed(1)}d | Wait: ${step.futWait.toFixed(1)}d
+            </div>
+          </div>
+        `;
+
+        tbody.innerHTML += `
+          <tr onclick="inspectStep(${idx})" class="hover:bg-amber-50/50 cursor-pointer transition">
+            <td class="py-3 px-4 font-medium text-stone-900">${step.name}</td>
+            <td class="py-3 px-3 text-right text-stone-600 mono">${step.curWork.toFixed(1)}</td>
+            <td class="py-3 px-3 text-right text-red-600 font-medium mono">${step.curWait.toFixed(1)}</td>
+            <td class="py-3 px-3 text-right font-bold text-stone-900 mono">${curTot.toFixed(1)}</td>
+            <td class="py-3 px-3 text-right text-stone-600 mono">${step.futWork.toFixed(1)}</td>
+            <td class="py-3 px-3 text-right text-stone-600 mono">${step.futWait.toFixed(1)}</td>
+            <td class="py-3 px-3 text-right font-bold text-emerald-700 mono">${futTot.toFixed(1)}</td>
+            <td class="py-3 px-4 text-right font-bold text-amber-700 mono">-${saved.toFixed(1)}d</td>
+            <td class="py-3 px-4 text-xs text-stone-600">${step.lever}</td>
+          </tr>
+        `;
+      });
+
+      const totCur = +(totCurWork + totCurWait).toFixed(1);
+      const totFut = +(totFutWork + totFutWait).toFixed(1);
+      const totSaved = +(totCur - totFut).toFixed(1);
+      const pctSaved = ((totSaved / totCur) * 100).toFixed(1);
+      const curPce = ((totCurWork / totCur) * 100).toFixed(1);
+      const futPce = ((totFutWork / totFut) * 100).toFixed(1);
+
+      document.getElementById('pceBadge').textContent = `${curPce}% → ${futPce}%`;
+      document.getElementById('curVsmHeader').textContent = `Current State VSM — ${totCur.toFixed(1)} Days (${totCurWork.toFixed(1)}d Work + ${totCurWait.toFixed(1)}d Wait)`;
+      document.getElementById('futVsmHeader').textContent = `Future State VSM — ${totFut.toFixed(1)} Days (${totFutWork.toFixed(1)}d Work + ${totFutWait.toFixed(1)}d Wait)`;
+      document.getElementById('chartIdleBadge').textContent = `${((totCurWait / totCur) * 100).toFixed(1)}% Idle Time`;
+      document.getElementById('chartSavedBadge').textContent = `-${totSaved.toFixed(1)} Days Saved`;
+
+      tbody.innerHTML += `
+        <tr class="bg-stone-100 font-bold text-stone-900 border-t-2 border-stone-300">
+          <td class="py-3 px-4">TOTAL</td>
+          <td class="py-3 px-3 text-right mono">${totCurWork.toFixed(1)}</td>
+          <td class="py-3 px-3 text-right text-red-700 mono">${totCurWait.toFixed(1)}</td>
+          <td class="py-3 px-3 text-right mono">${totCur.toFixed(1)}d</td>
+          <td class="py-3 px-3 text-right mono">${totFutWork.toFixed(1)}</td>
+          <td class="py-3 px-3 text-right mono">${totFutWait.toFixed(1)}</td>
+          <td class="py-3 px-3 text-right text-emerald-700 mono">${totFut.toFixed(1)}d</td>
+          <td class="py-3 px-4 text-right text-amber-800 mono">-${totSaved.toFixed(1)}d (-${pctSaved}%)</td>
+          <td class="py-3 px-4 text-xs text-emerald-800">PCE: ${curPce}% → ${futPce}%</td>
+        </tr>
+      `;
+
+      inspectStep(1);
+      recalculateAll();
+      updateCharts(steps, totCur, totFut);
+    }
+
+    function recalculateAll() {
+      const steps = scenarios[currentKey].steps;
+      const totCurWork = steps.reduce((a, b) => a + b.curWork, 0);
+      const totCurWait = steps.reduce((a, b) => a + b.curWait, 0);
+      const totFutWork = steps.reduce((a, b) => a + b.futWork, 0);
+      const totFutWait = steps.reduce((a, b) => a + b.futWait, 0);
+
+      const totCur = +(totCurWork + totCurWait).toFixed(1);
+      const totFut = +(totFutWork + totFutWait).toFixed(1);
+      const daysSavedPerOrder = +(totCur - totFut).toFixed(1);
+      const pctSaved = ((daysSavedPerOrder / totCur) * 100).toFixed(1);
+
+      const waitSavedPerOrder = +(totCurWait - totFutWait).toFixed(1);
+      const waitPctSaved = totCurWait > 0 ? ((waitSavedPerOrder / totCurWait) * 100).toFixed(1) : "0.0";
+
+      // Non-weaving admin work days saved
+      const curAdminDays = +(totCurWork - steps[2].curWork).toFixed(1);
+      const futAdminDays = +(totFutWork - steps[2].futWork).toFixed(1);
+      const adminDaysSaved = +(curAdminDays - futAdminDays).toFixed(1);
+      const hoursSavedPerOrder = +(adminDaysSaved * 8).toFixed(1);
+
+      const ordersPerShop = parseInt(document.getElementById('inOrdersPerShop').value);
+      const hourlyRate = parseInt(document.getElementById('inHourlyRate').value);
+      const orderValue = parseInt(document.getElementById('inOrderValue').value);
+      const shopsSaved = parseInt(document.getElementById('inShopsSaved').value);
+
+      const monthlyOrders = 30 * ordersPerShop;
+      const monthlyOrderDaysSaved = +(monthlyOrders * daysSavedPerOrder).toFixed(0);
+      const monthlyHoursSaved = +(monthlyOrders * hoursSavedPerOrder).toFixed(0);
+
+      const monthlyLaborSavings = Math.round(monthlyHoursSaved * hourlyRate);
+      const monthlyRetainedMargin = Math.round(shopsSaved * ordersPerShop * orderValue * 0.25);
+      const monthlyToolCost = 3000;
+      const netMonthlyRupees = monthlyLaborSavings + monthlyRetainedMargin - monthlyToolCost;
+      const annualLakhs = ((netMonthlyRupees * 12) / 100000).toFixed(2);
+
+      // Update slider labels
+      document.getElementById('lblOrdersPerShop').textContent = `${ordersPerShop} orders`;
+      document.getElementById('lblTotalOrders').textContent = `${monthlyOrders} orders/mo`;
+      document.getElementById('lblHourlyRate').textContent = `₹${hourlyRate}/hr`;
+      document.getElementById('lblOrderValue').textContent = `₹${orderValue.toLocaleString('en-IN')}`;
+      document.getElementById('lblShopsSaved').textContent = `${shopsSaved} shops`;
+
+      // Update Top KPI Cards (100% synced with working boxes)
+      document.getElementById('kpiDaysSaved').textContent = `${daysSavedPerOrder.toFixed(1)} Days`;
+      document.getElementById('kpiPctSaved').textContent = `-${pctSaved}%`;
+      document.getElementById('kpiDaysSub').textContent = `${totCur.toFixed(1)}d → ${totFut.toFixed(1)}d per wholesale order`;
+
+      document.getElementById('kpiHoursSaved').textContent = `${monthlyHoursSaved.toLocaleString('en-IN')} hrs/mo`;
+      document.getElementById('kpiHoursPerOrder').textContent = `${hoursSavedPerOrder} hrs/order`;
+      document.getElementById('kpiHoursSub').textContent = `${adminDaysSaved} admin days × 8 hrs × ${monthlyOrders} orders`;
+
+      document.getElementById('kpiRupeesSaved').textContent = `₹${annualLakhs} Lakh`;
+      document.getElementById('kpiRupeesSub').textContent = `₹${netMonthlyRupees.toLocaleString('en-IN')}/mo net value (see math below)`;
+
+      document.getElementById('kpiWaitSaved').textContent = `${waitSavedPerOrder.toFixed(1)} Days`;
+      document.getElementById('kpiWaitPct').textContent = `-${waitPctSaved}%`;
+      document.getElementById('kpiWaitSub').textContent = `${totCurWait.toFixed(1)}d wait → ${totFutWait.toFixed(1)}d wait per order`;
+
+      // Update Working Boxes
+      document.getElementById('workDaysBadge').textContent = `${monthlyOrderDaysSaved} days/mo`;
+      document.getElementById('formulaBoxDays').innerHTML = `
+        <div>Current Cycle = ${totCurWork.toFixed(1)}d work + ${totCurWait.toFixed(1)}d wait = <b>${totCur.toFixed(1)}d</b></div>
+        <div>Future Cycle  = ${totFutWork.toFixed(1)}d work + ${totFutWait.toFixed(1)}d wait = <b>${totFut.toFixed(1)}d</b></div>
+        <div>Saved / Order = ${totCur.toFixed(1)}d − ${totFut.toFixed(1)}d = <b class="text-emerald-700">${daysSavedPerOrder.toFixed(1)} days</b></div>
+        <div class="border-t border-stone-100 pt-1">Monthly = ${monthlyOrders} orders × ${daysSavedPerOrder.toFixed(1)}d = <b>${monthlyOrderDaysSaved} order-days</b></div>
+      `;
+
+      document.getElementById('workHoursBadge').textContent = `${monthlyHoursSaved} hrs/mo`;
+      document.getElementById('formulaBoxHours').innerHTML = `
+        <div>Admin Work Before = ${totCurWork.toFixed(1)}d − ${steps[2].curWork.toFixed(1)}d weave = <b>${curAdminDays.toFixed(1)}d</b></div>
+        <div>Admin Work After  = ${totFutWork.toFixed(1)}d − ${steps[2].futWork.toFixed(1)}d weave = <b>${futAdminDays.toFixed(1)}d</b></div>
+        <div>Saved / Order = ${adminDaysSaved.toFixed(1)}d × 8 hrs = <b class="text-amber-800">${hoursSavedPerOrder} hrs</b></div>
+        <div class="border-t border-stone-100 pt-1">Monthly = ${monthlyOrders} orders × ${hoursSavedPerOrder}h = <b>${monthlyHoursSaved} hrs/mo</b></div>
+      `;
+
+      document.getElementById('workRupeesBadge').textContent = `₹${annualLakhs}L/yr`;
+      document.getElementById('formulaBoxRupees').innerHTML = `
+        <div>1. Labor = ${monthlyHoursSaved}h × ₹${hourlyRate} = <b>₹${monthlyLaborSavings.toLocaleString('en-IN')}/mo</b></div>
+        <div>2. Retained = ${shopsSaved} shops × ${ordersPerShop} ord × ₹${(orderValue/1000)}k × 25% = <b>₹${monthlyRetainedMargin.toLocaleString('en-IN')}/mo</b></div>
+        <div>3. Less Cloud/SMS Tool Cost = <b>-₹3,000/mo</b></div>
+        <div class="border-t border-stone-100 pt-1 text-emerald-800 font-bold">Net = ₹${netMonthlyRupees.toLocaleString('en-IN')}/mo (₹${annualLakhs} Lakh/yr)</div>
+      `;
+    }
+
+    function inspectStep(idx) {
+      const s = scenarios[currentKey].steps[idx];
+      const curTot = (s.curWork + s.curWait).toFixed(1);
+      const futTot = (s.futWork + s.futWait).toFixed(1);
+      document.getElementById('stageInspector').innerHTML = `
+        <span class="font-bold text-stone-900">Step ${s.id} Spotlight — ${s.name}:</span> ${s.detail}
+        <span class="ml-1 font-semibold text-emerald-800 mono">(${curTot}d → ${futTot}d)</span>
+      `;
+    }
+
+    function updateCharts(steps, totCur, totFut) {
+      const labels = steps.map(s => s.short);
+
+      if (workWaitChart) workWaitChart.destroy();
+      if (compareChart) compareChart.destroy();
+
+      workWaitChart = new Chart(document.getElementById('workWaitChart'), {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            { label: 'Working Time (Days)', data: steps.map(s => s.curWork), backgroundColor: '#7c1d2b', borderRadius: 4 },
+            { label: 'Waiting Waste (Days)', data: steps.map(s => s.curWait), backgroundColor: '#f59e0b', borderRadius: 4 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: { stacked: true, grid: { display: false } },
+            y: { stacked: true, title: { display: true, text: 'Days' } }
+          }
+        }
+      });
+
+      compareChart = new Chart(document.getElementById('compareChart'), {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            { label: `Current State (${totCur.toFixed(1)}d)`, data: steps.map(s => +(s.curWork + s.curWait).toFixed(1)), backgroundColor: '#d6d3d1', borderRadius: 4 },
+            { label: `Future State (${totFut.toFixed(1)}d)`, data: steps.map(s => +(s.futWork + s.futWait).toFixed(1)), backgroundColor: '#059669', borderRadius: 4 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: { grid: { display: false } },
+            y: { title: { display: true, text: 'Total Stage Days' } }
+          }
+        }
+      });
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>
